@@ -1,11 +1,14 @@
 import 'dart:convert';
 
+import 'package:flutter_application_1/core/state/user_state.dart';
+import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
 import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
 import 'package:flutter_application_1/data/services/api_handler.dart';
-import 'package:flutter_application_1/data/services/auth_service.dart';
 import 'package:flutter_application_1/features/auth/views/login_page.dart';
+import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
 import 'package:flutter_application_1/features/widgets/logout_button.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -14,16 +17,22 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  final AuthService _auth = AuthService();
   final ApiHandler _apiHandler = ApiHandler();
-
   late List<SegnalazioneOperatoreDto> segnalazioni = [];
+  late bool isLoading = false;
+  OutputUtenzaDto? user;
 
   void caricaDashboard() async {
+    isLoading = true;
+    final user = context.read<UserState>().currentUser;
+    // print(user);
+    if (user == null) return;
     try {
+      // print("IdUtente ${user?.id}");
       final segnalazioniResponse = await _apiHandler.authorizedRequest(
         method: "GET",
-        endpoint: "utenze/1/segnalazioni?dash=true",
+        endpoint: "utenze/${user.id}/segnalazioni?dash=true",
+        // endpoint: "utenze/1/segnalazioni?dash=true",
       );
       // print(segnalazioniResponse.statusCode);
       if (segnalazioniResponse.statusCode >= 200 &&
@@ -39,12 +48,17 @@ class _DashboardPageState extends State<DashboardPage> {
       setState(() {});
     } catch (e) {
       segnalazioni = [];
+    } finally {
+      isLoading = false;
     }
   }
 
   @override
   void initState() {
-    caricaDashboard();
+    user = context.read<UserState>().currentUser;
+    if (user != null) {
+      caricaDashboard();
+    }
     super.initState();
   }
 
@@ -54,20 +68,7 @@ class _DashboardPageState extends State<DashboardPage> {
       appBar: AppBar(
         title: Text("Dashboard"),
         centerTitle: true,
-        actions: [
-          LogoutButton(
-            onPressed: () async {
-              await _apiHandler.logOut();
-
-              if (!context.mounted) return;
-
-              Navigator.of(context).pushAndRemoveUntil(
-                MaterialPageRoute(builder: (context) => const LoginPage()),
-                (route) => false,
-              );
-            },
-          ),
-        ],
+        actions: [LogoutButton()],
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
       ),
@@ -78,8 +79,10 @@ class _DashboardPageState extends State<DashboardPage> {
         padding: EdgeInsets.all(10),
         child: Text('Ricarica'),
       ),
-      body: segnalazioni.isEmpty
+      body: isLoading
           ? Center(child: CircularProgressIndicator())
+          : segnalazioni.isEmpty
+          ? Text("Nessuna segnalazione da leggere, crea nuova?")
           : Column(
               children: [
                 const Padding(
@@ -94,91 +97,102 @@ class _DashboardPageState extends State<DashboardPage> {
                     itemCount: segnalazioni.length,
                     itemBuilder: (context, index) {
                       final segnalazione = segnalazioni[index];
-
-                      return Card(
-                        elevation: 3,
-                        margin: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 6,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Padding(
-                          padding: const EdgeInsets.all(16),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              // Titolo e stato
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Expanded(
-                                    child: Text(
-                                      'Segnalazione: ${segnalazione.descrizione}',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
+                      return InkWell(
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (context) => DettagliSegnalazioneWidget(
+                                segnalazione: segnalazione,
+                              ),
+                            ),
+                          );
+                        },
+                        child: Card(
+                          elevation: 3,
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 6,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Padding(
+                            padding: const EdgeInsets.all(16),
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                // Titolo e stato
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Expanded(
+                                      child: Text(
+                                        'Segnalazione: ${segnalazione.descrizione}',
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                  Chip(label: Text(segnalazione.tipologia)),
-                                ],
-                              ),
+                                    Chip(label: Text(segnalazione.tipologia)),
+                                  ],
+                                ),
 
-                              const SizedBox(height: 8),
+                                const SizedBox(height: 8),
 
-                              // Descrizione
-                              // Text(
-                              //   segnalazione.descrizione,
-                              //   style: const TextStyle(fontSize: 15),
-                              // ),
-                              // const SizedBox(height: 12),
+                                // Descrizione
+                                // Text(
+                                //   segnalazione.descrizione,
+                                //   style: const TextStyle(fontSize: 15),
+                                // ),
+                                // const SizedBox(height: 12),
 
-                              // Luogo
-                              Row(
-                                children: [
-                                  const Icon(Icons.location_on, size: 18),
-                                  const SizedBox(width: 6),
-                                  Expanded(child: Text(segnalazione.luogo)),
-                                ],
-                              ),
+                                // Luogo
+                                Row(
+                                  children: [
+                                    const Icon(Icons.location_on, size: 18),
+                                    const SizedBox(width: 6),
+                                    Expanded(child: Text(segnalazione.luogo)),
+                                  ],
+                                ),
 
-                              const SizedBox(height: 8),
+                                const SizedBox(height: 8),
 
-                              // Data
-                              Row(
-                                children: [
-                                  const Icon(Icons.calendar_today, size: 18),
-                                  const SizedBox(width: 6),
-                                  Text(
-                                    '${segnalazione.dataSegnalazione.day}/'
-                                    '${segnalazione.dataSegnalazione.month}/'
-                                    '${segnalazione.dataSegnalazione.year}',
-                                  ),
-                                ],
-                              ),
-
-                              const Divider(height: 24),
-
-                              // Stato azioni
-                              Row(
-                                mainAxisAlignment:
-                                    MainAxisAlignment.spaceBetween,
-                                children: [
-                                  Text(
-                                    segnalazione.azioniAttive
-                                        ? 'Azioni attive'
-                                        : 'Nessuna azione attiva',
-                                  ),
-                                  if (segnalazione.idAzioneAttiva != null)
+                                // Data
+                                Row(
+                                  children: [
+                                    const Icon(Icons.calendar_today, size: 18),
+                                    const SizedBox(width: 6),
                                     Text(
-                                      'Azione #${segnalazione.idAzioneAttiva}',
+                                      '${segnalazione.dataSegnalazione.day}/'
+                                      '${segnalazione.dataSegnalazione.month}/'
+                                      '${segnalazione.dataSegnalazione.year}',
                                     ),
-                                ],
-                              ),
-                            ],
+                                  ],
+                                ),
+
+                                const Divider(height: 24),
+
+                                // Stato azioni
+                                Row(
+                                  mainAxisAlignment:
+                                      MainAxisAlignment.spaceBetween,
+                                  children: [
+                                    Text(
+                                      segnalazione.azioniAttive
+                                          ? 'Azioni attive'
+                                          : 'Nessuna azione attiva',
+                                    ),
+                                    if (segnalazione.idAzioneAttiva != null)
+                                      Text(
+                                        'Azione #${segnalazione.idAzioneAttiva}',
+                                      ),
+                                  ],
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       );

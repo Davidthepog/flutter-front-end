@@ -1,9 +1,10 @@
+import 'package:flutter_application_1/core/state/user_state.dart';
 import 'package:material_ui/material_ui.dart';
 
-import 'package:flutter_application_1/data/services/api_handler.dart';
 import 'package:flutter_application_1/data/models/login_dto.dart';
 
 import 'package:flutter_application_1/features/dashboard.dart';
+import 'package:provider/provider.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -18,10 +19,6 @@ class _LoginPageState extends State<LoginPage> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
-  final ApiHandler _apiHandler = ApiHandler();
-
-  bool _isLoading = false;
-
   //metodo per postare a api/auth/login
   Future<void> _login() async {
     if (!_formKey.currentState!.validate()) {
@@ -33,13 +30,9 @@ class _LoginPageState extends State<LoginPage> {
       password: _passwordController.text,
     );
 
-    setState(() {
-      _isLoading = true;
-    });
-
     try {
       //chiamata post e risposta
-      final response = await _apiHandler.login(creds);
+      final response = await context.read<UserState>().login(creds);
 
       if (!mounted) return; //uscita in caso di non so ancora cosa
       Navigator.pushReplacement(
@@ -54,12 +47,6 @@ class _LoginPageState extends State<LoginPage> {
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Errore durante il login: $e')));
-    } finally {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
     }
   }
 
@@ -74,6 +61,7 @@ class _LoginPageState extends State<LoginPage> {
   //creazione della schermata da montare
   @override
   Widget build(BuildContext context) {
+    final bool isLoading = context.watch<UserState>().isLoading;
     //Scaffold = "window"
     return Scaffold(
       //AppBar = elemento material per header di "pagina"
@@ -121,8 +109,8 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 20),
 
               ElevatedButton(
-                onPressed: _isLoading ? null : _login,
-                child: _isLoading
+                onPressed: isLoading ? null : _login,
+                child: isLoading
                     ? const CircularProgressIndicator()
                     : const Text('Accedi'),
               ),

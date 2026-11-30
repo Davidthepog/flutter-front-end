@@ -5,6 +5,7 @@ class UserRepository {
 
   OutputUtenzaDto? get currentUser => _currentUser;
 
+  bool get hasUser => _currentUser != null;
   void setUser(OutputUtenzaDto user) {
     _currentUser = user;
   }

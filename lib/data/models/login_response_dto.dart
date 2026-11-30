@@ -1,4 +1,7 @@
+import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
+
 class LoginResponseDto {
+  final OutputUtenzaDto utenzaDto;
   final String accessToken;
   final String refreshToken;
   final String tokenType;
@@ -7,6 +10,7 @@ class LoginResponseDto {
   final String message;
 
   const LoginResponseDto({
+    required this.utenzaDto,
     required this.accessToken,
     required this.refreshToken,
     required this.tokenType,
@@ -17,6 +21,7 @@ class LoginResponseDto {
 
   factory LoginResponseDto.fromJson(Map<String, dynamic> json) {
     return LoginResponseDto(
+      utenzaDto: OutputUtenzaDto.fromJson(json['utenza']),
       accessToken: json['accessToken'],
       refreshToken: json['refreshToken'],
       tokenType: json['tokenType'],
@@ -28,6 +33,7 @@ class LoginResponseDto {
 
   Map<String, dynamic> toJson() {
     return {
+      'utenza': utenzaDto.toJson(),
       'accessToken': accessToken,
       'refreshToken': refreshToken,
       'tokenType': tokenType,

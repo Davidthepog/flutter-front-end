@@ -17,10 +17,10 @@ class AuthService {
     await _storage.write(key: 'refreshToken', value: refreshToken);
   }
 
-  //getter aToken
+  //getter aToken (i getter sono computed)
   String? get accessToken => _accessToken;
 
-  //async getter per refToken
+  //async per refToken
   Future<String?> getRefreshToken() async {
     return await _storage.read(key: 'refreshToken');
   }

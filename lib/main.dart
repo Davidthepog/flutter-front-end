@@ -1,17 +1,40 @@
 // import 'package:flutter/material.dart';
+import 'package:flutter_application_1/data/services/api_handler.dart';
 import 'package:flutter_application_1/data/services/auth_service.dart';
 import 'package:material_ui/material_ui.dart';
 
 // import 'package:flutter_application_1/main_page.dart';
 import 'package:flutter_application_1/features/auth/views/login_page.dart';
 import 'package:flutter_application_1/features/dashboard.dart';
+import 'package:flutter_application_1/data/repositories/user_repository.dart';
+import 'package:flutter_application_1/core/state/user_state.dart';
+
+import 'package:provider/provider.dart';
 
 //import 'package:http/http.dart' as https;
 
 //var url=Uri.http('https://localhost:7052/api/utenze');
 
 void main() {
-  runApp(const MainApp());
+  // runApp(const MainApp());
+
+  runApp(
+    MultiProvider(
+      providers: [
+        Provider(create: (_) => UserRepository()),
+        Provider(create: (_) => AuthService()),
+        Provider(create: (_) => ApiHandler()),
+        ChangeNotifierProvider(
+          create: (context) => UserState(
+            context.read<UserRepository>(),
+            context.read<AuthService>(),
+            context.read<ApiHandler>(),
+          ),
+        ),
+      ],
+      child: const MainApp(),
+    ),
+  );
 }
 
 class MainApp extends StatelessWidget {
@@ -33,7 +56,7 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  final AuthService _auth = AuthService();
+  // final AuthService _auth = AuthService();
 
   late Future<bool> _authCheck;
 
@@ -41,7 +64,7 @@ class _AuthGateState extends State<AuthGate> {
   void initState() {
     super.initState();
 
-    _authCheck = _auth.hasRefreshToken();
+    _authCheck = context.read<UserState>().initialize();
   }
 
   @override
