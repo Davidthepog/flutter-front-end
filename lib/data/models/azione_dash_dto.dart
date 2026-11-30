@@ -33,8 +33,12 @@ class AzioneDashDto {
       dataAzione: DateTime.parse(json['dataAzione']),
 
       descrizione: json['descrizione'],
-      dataModifica: DateTime.parse(json['dataModifica']),
-      dataChiusura: DateTime.parse(json['dataChiusura']),
+      dataModifica: json['dataModifica'] != null
+          ? DateTime.parse(json['dataModifica'])
+          : null,
+      dataChiusura: json["dataChiusura"] != null
+          ? DateTime.parse(json['dataChiusura'])
+          : null,
     );
   }
 

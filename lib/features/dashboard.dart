@@ -4,7 +4,6 @@ import 'package:flutter_application_1/core/state/user_state.dart';
 import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
 import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
 import 'package:flutter_application_1/data/services/api_handler.dart';
-import 'package:flutter_application_1/features/auth/views/login_page.dart';
 import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
 import 'package:flutter_application_1/features/widgets/logout_button.dart';
 import 'package:material_ui/material_ui.dart';
@@ -24,17 +23,14 @@ class _DashboardPageState extends State<DashboardPage> {
 
   void caricaDashboard() async {
     isLoading = true;
-    final user = context.read<UserState>().currentUser;
-    // print(user);
+
     if (user == null) return;
+
     try {
-      // print("IdUtente ${user?.id}");
       final segnalazioniResponse = await _apiHandler.authorizedRequest(
         method: "GET",
-        endpoint: "utenze/${user.id}/segnalazioni?dash=true",
-        // endpoint: "utenze/1/segnalazioni?dash=true",
+        endpoint: "utenze/${user!.id}/segnalazioni?dash=true",
       );
-      // print(segnalazioniResponse.statusCode);
       if (segnalazioniResponse.statusCode >= 200 &&
           segnalazioniResponse.statusCode <= 299) {
         final List<dynamic> datiSegnalazioni = json.decode(

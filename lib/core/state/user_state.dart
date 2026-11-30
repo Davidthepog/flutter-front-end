@@ -75,9 +75,9 @@ class UserState extends ChangeNotifier {
   Future<bool> initialize() async {
     // final hasToken = await _auth.hasRefreshToken();
     //da inserire qui:
-    //1: refresh dei token
     try {
       final refreshToken = await _auth.getRefreshToken();
+      //1: refresh dei token
       if (refreshToken != null && refreshToken.isNotEmpty) {
         final response = await _handler.refreshTokens(refreshToken);
 
@@ -85,8 +85,9 @@ class UserState extends ChangeNotifier {
           accessToken: response.accessToken,
           refreshToken: response.refreshToken,
         );
-        //3: popola repo
+        //2: popola repo
         _repository.setUser(response.utenzaDto);
+        //3: dai l'ok al resto dell'app
         notifyListeners();
         return true;
       }
