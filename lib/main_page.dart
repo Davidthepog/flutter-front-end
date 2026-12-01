@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_application_1/data/services/api_handler.dart';
 // import 'package:flutter_application_1/model.dart';
 import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
+import 'package:provider/provider.dart';
 
 class MainPage extends StatefulWidget {
   const MainPage({super.key});
@@ -12,7 +13,7 @@ class MainPage extends StatefulWidget {
 }
 
 class _MainPageState extends State<MainPage> {
-  final ApiHandler _apiHandler = ApiHandler();
+  late final ApiHandler _apiHandler;
   late List<OutputUtenzaDto> data = [];
   void getData() async {
     data = await _apiHandler.getUserData();
@@ -21,6 +22,7 @@ class _MainPageState extends State<MainPage> {
 
   @override
   void initState() {
+    _apiHandler = context.read<ApiHandler>();
     getData();
     super.initState();
   }

@@ -7,14 +7,14 @@ class AuthService {
 
   //Future= js promise/c# task
 
-  //Salvataggio dei token in secureStorage
+  //Salvataggio di accessToken in ram e refreshToken in secureStorage
 
   Future<void> saveTokens({
     required String accessToken,
     required String refreshToken,
   }) async {
-    _accessToken = accessToken;
     await _storage.write(key: 'refreshToken', value: refreshToken);
+    _accessToken = accessToken;
   }
 
   //getter aToken (i getter sono computed)

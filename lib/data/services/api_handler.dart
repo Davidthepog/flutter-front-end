@@ -10,7 +10,8 @@ import 'package:flutter_application_1/core/config/api_config.dart';
 
 class ApiHandler {
   final String baseUri = ApiConfig.baseUri;
-  final AuthService _auth = AuthService();
+  final AuthService _auth;
+  ApiHandler(this._auth);
 
   Future<List<OutputUtenzaDto>> getUserData() async {
     List<OutputUtenzaDto> data = [];
@@ -78,7 +79,9 @@ class ApiHandler {
     }
 
     if (response.statusCode == 401) {
-      throw const InvalidRefreshTokenException();
+      throw InvalidRefreshTokenException(
+        message: "Refresh fallito, ${response.body} ",
+      );
     }
     throw Exception('Refresh fallito: ${response.statusCode}');
   }
@@ -86,7 +89,7 @@ class ApiHandler {
   Future<void> logOut() async {
     final refreshToken = await _auth.getRefreshToken();
 
-    if (refreshToken == null) {
+    if (refreshToken == null || refreshToken.isEmpty) {
       throw Exception("Token non trovato");
     }
 
@@ -98,11 +101,13 @@ class ApiHandler {
       body: jsonEncode({'refreshToken': refreshToken}),
     );
 
-    if (response.statusCode >= 200 && response.statusCode <= 299) {
-      await _auth.deleteTokens();
-      return;
+    // if (response.statusCode >= 200 && response.statusCode <= 299) {
+    //   await _auth.deleteTokens();
+    //   return;
+    // }
+    if (response.statusCode < 200 || response.statusCode > 299) {
+      throw Exception('Refresh fallito: ${response.statusCode}');
     }
-    throw Exception('Refresh fallito: ${response.statusCode}');
   }
 
   Future<http.Response> authorizedRequest({
@@ -136,24 +141,34 @@ class ApiHandler {
       }
     }
 
+    //se c'è annagghia accessToken dalla ram
     String? accessToken = _auth.accessToken;
-    String? refreshToken = await _auth.getRefreshToken();
-    bool firstTry = true;
+    //controlla se c'è il refresh se non c'è l'access
+    if (accessToken == null || accessToken.isEmpty) {
+      final refreshToken = await _auth.getRefreshToken();
 
-    if (accessToken == null && firstTry) {
-      await refreshTokens(refreshToken!);
-      accessToken = _auth.accessToken;
-      firstTry = false;
-    }
-    if (accessToken == null) {
-      throw Exception('Utente non autenticato');
-    }
+      if (refreshToken == null || refreshToken.isEmpty) {
+        throw Exception('Utente non autenticato');
+      }
+      //esegue il rinnovo e lo cafudda in ram
+      final refreshResponse = await refreshTokens(refreshToken);
 
+      accessToken = refreshResponse.accessToken;
+    }
+    //ora che ha l'access (o già l'aveva in ram) cafudda una chiamata
     var response = await sendRequest(accessToken);
 
     if (response.statusCode == 401) {
-      final refreshResponse = await refreshTokens(refreshToken!);
+      //se il token che era in ram fallisce
+      //si cerca il refresh
+      final refreshToken = await _auth.getRefreshToken();
 
+      if (refreshToken == null || refreshToken.isEmpty) {
+        throw Exception('Refresh token non disponibile');
+      }
+      //e cafudda la chiamata di rinnovo
+      final refreshResponse = await refreshTokens(refreshToken);
+      //secondo tentativo con nuovo access token
       response = await sendRequest(refreshResponse.accessToken);
     }
 

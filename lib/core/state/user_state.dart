@@ -59,21 +59,27 @@ class UserState extends ChangeNotifier {
 
   Future<void> logOut() async {
     _isLoading = true;
+    notifyListeners();
+
     try {
       try {
         await _handler.logOut();
-      } finally {
-        await _auth.deleteTokens();
-        _repository.clearUser();
+      } catch (e, stackTrace) {
+        print("Chiamata di logout fallita: $e");
+        print("stack:  $stackTrace");
       }
     } finally {
-      _isLoading = false;
-      notifyListeners();
+      try {
+        await _auth.deleteTokens();
+      } finally {
+        _repository.clearUser();
+        _isLoading = false;
+        notifyListeners();
+      }
     }
   }
 
   Future<bool> initialize() async {
-    // final hasToken = await _auth.hasRefreshToken();
     //da inserire qui:
     try {
       final refreshToken = await _auth.getRefreshToken();
@@ -81,18 +87,16 @@ class UserState extends ChangeNotifier {
       if (refreshToken != null && refreshToken.isNotEmpty) {
         final response = await _handler.refreshTokens(refreshToken);
 
-        await _auth.saveTokens(
-          accessToken: response.accessToken,
-          refreshToken: response.refreshToken,
-        );
         //2: popola repo
         _repository.setUser(response.utenzaDto);
-        //3: dai l'ok al resto dell'app
+        //3: notifica l'ok al resto dell'app
         notifyListeners();
         return true;
       }
     } on InvalidRefreshTokenException {
-      await logOut();
+      await _auth.deleteTokens();
+      _repository.clearUser();
+      notifyListeners();
       return false;
     }
 

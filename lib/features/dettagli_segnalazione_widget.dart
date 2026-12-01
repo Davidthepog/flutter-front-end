@@ -25,7 +25,7 @@ class DettagliSegnalazioneWidget extends StatefulWidget {
 
 class _DettagliSegnalazioniWidgetState
     extends State<DettagliSegnalazioneWidget> {
-  final ApiHandler _handler = ApiHandler();
+  late final ApiHandler _handler;
   final String baseUri = ApiConfig.baseUri;
   late bool isLoading = false;
   late SegnalazioneOperatoreDto segnalazione;
@@ -35,6 +35,7 @@ class _DettagliSegnalazioniWidgetState
   @override
   void initState() {
     user = context.read<UserState>().currentUser;
+    _handler = context.read<ApiHandler>();
     if (user != null) {
       segnalazione = widget.segnalazione;
       caricaAzioni();
@@ -64,6 +65,7 @@ class _DettagliSegnalazioniWidgetState
       print("errore: $e");
       print("stacktrace:$stackTrace");
     } finally {
+      Future.pause(Duration(milliseconds: 500));
       setState(() {
         isLoading = false;
       });
@@ -109,7 +111,7 @@ class _DettagliSegnalazioniWidgetState
       print(e);
       print(stackTrace);
     } finally {
-      // await Future.pause(Duration(seconds: 1));
+      await Future.pause(Duration(milliseconds: 500));
       setState(() {
         isLoading = false;
       });

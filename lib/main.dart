@@ -23,7 +23,7 @@ void main() {
       providers: [
         Provider(create: (_) => UserRepository()),
         Provider(create: (_) => AuthService()),
-        Provider(create: (_) => ApiHandler()),
+        Provider(create: (context) => ApiHandler(context.read<AuthService>())),
         ChangeNotifierProvider(
           create: (context) => UserState(
             context.read<UserRepository>(),
@@ -78,7 +78,14 @@ class _AuthGateState extends State<AuthGate> {
             body: Center(child: CircularProgressIndicator()),
           );
         }
-
+        //check per errori in snapshot
+        if (snapshot.hasError) {
+          return const Scaffold(
+            body: Center(
+              child: Text('Errore durante il controllo della sessione'),
+            ),
+          );
+        }
         // Token presente
         if (snapshot.data == true) {
           return const DashboardPage();

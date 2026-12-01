@@ -16,10 +16,20 @@ class DashboardPage extends StatefulWidget {
 }
 
 class _DashboardPageState extends State<DashboardPage> {
-  final ApiHandler _apiHandler = ApiHandler();
+  late final ApiHandler _apiHandler;
   late List<SegnalazioneOperatoreDto> segnalazioni = [];
   late bool isLoading = false;
   OutputUtenzaDto? user;
+
+  @override
+  void initState() {
+    super.initState();
+    user = context.read<UserState>().currentUser;
+    _apiHandler = context.read<ApiHandler>();
+    if (user != null) {
+      caricaDashboard();
+    }
+  }
 
   void caricaDashboard() async {
     setState(() {
@@ -46,19 +56,11 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (e) {
       segnalazioni = [];
     } finally {
+      Future.pause(Duration(milliseconds: 500));
       setState(() {
         isLoading = false;
       });
     }
-  }
-
-  @override
-  void initState() {
-    user = context.read<UserState>().currentUser;
-    if (user != null) {
-      caricaDashboard();
-    }
-    super.initState();
   }
 
   @override

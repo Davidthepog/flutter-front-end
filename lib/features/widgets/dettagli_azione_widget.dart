@@ -27,7 +27,7 @@ class DettagliAzioneWidget extends StatefulWidget {
 }
 
 class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
-  final ApiHandler _handler = ApiHandler();
+  late final ApiHandler _handler;
   final String baseUri = ApiConfig.baseUri;
   late bool isLoading = false;
   OutputUtenzaDto? user;
@@ -35,6 +35,7 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
   @override
   void initState() {
     user = context.read<UserState>().currentUser;
+    _handler = context.read<ApiHandler>();
     super.initState();
   }
 
