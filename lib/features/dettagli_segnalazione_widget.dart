@@ -1,15 +1,18 @@
 import 'dart:convert';
 
-import 'package:flutter_application_1/data/models/azione_dash_dto.dart';
-import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
-import 'package:flutter_application_1/features/users/widgets/user_card.dart';
 import 'package:material_ui/material_ui.dart';
-import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
-import 'package:flutter_application_1/features/widgets/logout_button.dart';
-import 'package:flutter_application_1/data/services/api_handler.dart';
+import 'package:provider/provider.dart';
+
 import 'package:flutter_application_1/core/config/api_config.dart';
 import 'package:flutter_application_1/core/state/user_state.dart';
-import 'package:provider/provider.dart';
+
+import 'package:flutter_application_1/data/models/azione_dash_dto.dart';
+import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
+import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
+import 'package:flutter_application_1/data/services/api_handler.dart';
+
+import 'package:flutter_application_1/features/widgets/logout_button.dart';
+import 'package:flutter_application_1/features/widgets/dettagli_azione_widget.dart';
 
 class DettagliSegnalazioneWidget extends StatefulWidget {
   final SegnalazioneOperatoreDto segnalazione;
@@ -25,6 +28,7 @@ class _DettagliSegnalazioniWidgetState
   final ApiHandler _handler = ApiHandler();
   final String baseUri = ApiConfig.baseUri;
   late bool isLoading = false;
+  late SegnalazioneOperatoreDto segnalazione;
   late List<AzioneDashDto> azioni = [];
   OutputUtenzaDto? user;
 
@@ -32,6 +36,7 @@ class _DettagliSegnalazioniWidgetState
   void initState() {
     user = context.read<UserState>().currentUser;
     if (user != null) {
+      segnalazione = widget.segnalazione;
       caricaAzioni();
     }
     super.initState();
@@ -40,9 +45,11 @@ class _DettagliSegnalazioniWidgetState
   Future<void> caricaAzioni() async {
     if (user == null) return;
     try {
+      setState(() {
+        isLoading = true;
+      });
       final String endPoint =
           "utenze/${user!.id}/azioni?idSeg=${widget.segnalazione.id}";
-      isLoading = true;
       final response = await _handler.authorizedRequest(
         method: "GET",
         endpoint: endPoint,
@@ -63,17 +70,70 @@ class _DettagliSegnalazioniWidgetState
     }
   }
 
+  Future<void> ricaricaSchermata() async {
+    if (user == null) return;
+    try {
+      setState(() {
+        isLoading = true;
+      });
+      final String segnalazioneEndpoint =
+          "utenze/${user!.id}/segnalazioni/${widget.segnalazione.id}";
+      final segnalazioneResponse = await _handler.authorizedRequest(
+        method: "Get",
+        endpoint: segnalazioneEndpoint,
+      );
+      final String azioniEndpoint =
+          "utenze/${user!.id}/azioni?idSeg=${widget.segnalazione.id}";
+      final azioniResponse = await _handler.authorizedRequest(
+        method: "GET",
+        endpoint: azioniEndpoint,
+      );
+      if (azioniResponse.statusCode >= 200 &&
+          azioniResponse.statusCode <= 299 &&
+          segnalazioneResponse.statusCode >= 200 &&
+          segnalazioneResponse.statusCode <= 299) {
+        final SegnalazioneOperatoreDto segnalazioneData =
+            SegnalazioneOperatoreDto.fromJson(
+              json.decode(segnalazioneResponse.body),
+            );
+
+        setState(() {
+          segnalazione = segnalazioneData;
+        });
+        final List<dynamic> datiAzioni = json.decode(azioniResponse.body);
+        azioni = datiAzioni
+            .map((json) => AzioneDashDto.fromJson(json))
+            .toList();
+      }
+    } catch (e, stackTrace) {
+      print(e);
+      print(stackTrace);
+    } finally {
+      // await Future.pause(Duration(seconds: 1));
+      setState(() {
+        isLoading = false;
+      });
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: Text("Dettaglio segnalazione: ${widget.segnalazione.id}"),
+        title: Text("Dettaglio segnalazione: ${segnalazione.id}"),
         centerTitle: true,
         actions: [LogoutButton()],
         backgroundColor: Colors.green,
         foregroundColor: Colors.white,
       ),
-      body: Padding(
+      bottomNavigationBar: MaterialButton(
+        onPressed: ricaricaSchermata,
+        color: Colors.green,
+        textColor: Colors.white,
+        padding: EdgeInsets.all(10),
+        child: Text('Ricarica'),
+      ),
+      body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
 
         child: Column(
@@ -84,37 +144,40 @@ class _DettagliSegnalazioniWidgetState
               child: Card(
                 elevation: 3,
                 margin: const EdgeInsets.symmetric(vertical: 6),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(
-                      "Operatore:\n ${user!.nome} ${user!.cognome}",
-                      style: const TextStyle(
-                        fontSize: 22,
-                        fontWeight: FontWeight.bold,
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      Text(
+                        "Operatore:\n ${user!.nome} ${user!.cognome}",
+                        style: const TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Segnalazione #${widget.segnalazione.id}',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.bold,
+                      const SizedBox(height: 8),
+                      Text(
+                        'Segnalazione #${widget.segnalazione.id}',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                        ),
                       ),
-                    ),
 
-                    const SizedBox(height: 8),
+                      const SizedBox(height: 8),
 
-                    Text('Descrizione: ${widget.segnalazione.descrizione}'),
-                    Text('Tipologia: ${widget.segnalazione.tipologia}'),
-                    Text('Luogo: ${widget.segnalazione.luogo}'),
+                      Text('Descrizione: ${segnalazione.descrizione}'),
+                      Text('Tipologia: ${segnalazione.tipologia}'),
+                      Text('Luogo: ${segnalazione.luogo}'),
 
-                    Text(
-                      'Data: ${widget.segnalazione.dataSegnalazione.day}/'
-                      '${widget.segnalazione.dataSegnalazione.month}/'
-                      '${widget.segnalazione.dataSegnalazione.year}',
-                    ),
-                  ],
+                      Text(
+                        'Data: ${segnalazione.dataSegnalazione.day}/'
+                        '${segnalazione.dataSegnalazione.month}/'
+                        '${segnalazione.dataSegnalazione.year}',
+                      ),
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -147,37 +210,52 @@ class _DettagliSegnalazioniWidgetState
                           itemCount: azioni.length,
                           itemBuilder: (context, index) {
                             final azione = azioni[index];
-
-                            return Card(
-                              elevation: 3,
-                              margin: const EdgeInsets.symmetric(vertical: 6),
-                              child: Padding(
-                                padding: const EdgeInsets.all(16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    Text(
-                                      'Azione:${azione.nomeAzione}',
-                                      style: const TextStyle(
-                                        fontSize: 18,
-                                        fontWeight: FontWeight.bold,
-                                      ),
+                            return InkWell(
+                              onTap: () {
+                                Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                    builder: (context) => DettagliAzioneWidget(
+                                      azione: azione,
+                                      segnalazione: widget.segnalazione,
                                     ),
-                                    Text("Descrizione: ${azione.descrizione}"),
-                                    Text(
-                                      "Data di apertura: ${azione.dataAzione.day}/${azione.dataAzione.month}/${azione.dataAzione.year}",
-                                    ),
-                                    if (azione.dataModifica != null &&
-                                        azione.dataModifica !=
-                                            azione.dataChiusura)
+                                  ),
+                                );
+                              },
+                              child: Card(
+                                elevation: 3,
+                                margin: const EdgeInsets.symmetric(vertical: 6),
+                                child: Padding(
+                                  padding: const EdgeInsets.all(16),
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
                                       Text(
-                                        "Data ultima modifica: ${azione.dataModifica!.day}/${azione.dataModifica!.month}/${azione.dataModifica!.year}",
+                                        'Azione:${azione.nomeAzione}',
+                                        style: const TextStyle(
+                                          fontSize: 18,
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                       ),
-                                    if (azione.dataChiusura != null)
                                       Text(
-                                        "Data chiusura: ${azione.dataChiusura!.day}/${azione.dataChiusura!.month}/${azione.dataChiusura!.year}",
+                                        "Descrizione: ${azione.descrizione}",
                                       ),
-                                  ],
+                                      Text(
+                                        "Data di apertura: ${azione.dataAzione.day}/${azione.dataAzione.month}/${azione.dataAzione.year}",
+                                      ),
+                                      if (azione.dataModifica != null &&
+                                          azione.dataModifica !=
+                                              azione.dataChiusura)
+                                        Text(
+                                          "Data ultima modifica: ${azione.dataModifica!.day}/${azione.dataModifica!.month}/${azione.dataModifica!.year}",
+                                        ),
+                                      if (azione.dataChiusura != null)
+                                        Text(
+                                          "Data chiusura: ${azione.dataChiusura!.day}/${azione.dataChiusura!.month}/${azione.dataChiusura!.year}",
+                                        ),
+                                    ],
+                                  ),
                                 ),
                               ),
                             );

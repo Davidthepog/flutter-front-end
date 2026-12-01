@@ -22,8 +22,9 @@ class _DashboardPageState extends State<DashboardPage> {
   OutputUtenzaDto? user;
 
   void caricaDashboard() async {
-    isLoading = true;
-
+    setState(() {
+      isLoading = true;
+    });
     if (user == null) return;
 
     try {
@@ -45,7 +46,9 @@ class _DashboardPageState extends State<DashboardPage> {
     } catch (e) {
       segnalazioni = [];
     } finally {
-      isLoading = false;
+      setState(() {
+        isLoading = false;
+      });
     }
   }
 
