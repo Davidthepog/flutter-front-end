@@ -1,17 +1,19 @@
+import 'dart:convert';
+
 import 'package:material_ui/material_ui.dart';
-//widgets
-import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
-import 'package:flutter_application_1/features/widgets/logout_button.dart';
+import 'package:provider/provider.dart';
+
 //core
 import 'package:flutter_application_1/core/config/api_config.dart';
 import 'package:flutter_application_1/core/state/user_state.dart';
-//data and services
+import 'package:flutter_application_1/data/services/api_handler.dart';
+//data
 import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
 import 'package:flutter_application_1/data/models/azione_dash_dto.dart';
 import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
-import 'package:flutter_application_1/data/services/api_handler.dart';
-
-import 'package:provider/provider.dart';
+//widgets
+import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
+import 'package:flutter_application_1/features/widgets/logout_button.dart';
 
 class DettagliAzioneWidget extends StatefulWidget {
   final SegnalazioneOperatoreDto segnalazione;
@@ -31,12 +33,31 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
   final String baseUri = ApiConfig.baseUri;
   late bool isLoading = false;
   OutputUtenzaDto? user;
+  late List<OutputUtenzaDto> manutentori = [];
 
   @override
   void initState() {
+    super.initState();
     user = context.read<UserState>().currentUser;
     _handler = context.read<ApiHandler>();
-    super.initState();
+    caricaManutentori();
+  }
+
+  Future<void> caricaManutentori() async {
+    final userId = context.read<UserState>().currentUser!.id;
+    final endpoint = "utenze?idAz=${widget.azione.id}";
+    final response = await _handler.authorizedRequest(
+      method: "GET",
+      endpoint: endpoint,
+    );
+    if (response.statusCode >= 200 && response.statusCode <= 299) {
+      // print(response.body);
+      final List<dynamic> manutentoriData = json.decode(response.body);
+      manutentori = manutentoriData
+          .map((json) => OutputUtenzaDto.fromJson(json))
+          .toList();
+      setState(() {});
+    }
   }
 
   @override
@@ -179,6 +200,22 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
                         '${widget.azione.dataChiusura!.year}',
                       ),
                     ],
+                    ListView.builder(
+                      shrinkWrap: true,
+                      physics: const NeverScrollableScrollPhysics(),
+                      itemCount: manutentori.length,
+                      itemBuilder: (context, index) {
+                        final manutentore = manutentori[index];
+                        // print(manutentore);
+                        return Card(
+                          child: ListTile(
+                            title: Text(
+                              "${manutentore.cognome} ${manutentore.nome}",
+                            ),
+                          ),
+                        );
+                      },
+                    ),
                   ],
                 ),
               ),

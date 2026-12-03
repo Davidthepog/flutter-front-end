@@ -85,7 +85,7 @@ class UserState extends ChangeNotifier {
       final refreshToken = await _auth.getRefreshToken();
       //1: refresh dei token
       if (refreshToken != null && refreshToken.isNotEmpty) {
-        final response = await _handler.refreshTokens(refreshToken);
+        final response = await _handler.refreshTokens();
 
         //2: popola repo
         _repository.setUser(response.utenzaDto);

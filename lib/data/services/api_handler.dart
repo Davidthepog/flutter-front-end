@@ -1,17 +1,59 @@
 import 'dart:convert';
 
+import 'package:http/http.dart' as http;
+//core
+import 'package:flutter_application_1/core/config/api_config.dart';
 import 'package:flutter_application_1/core/exceptions/invalid_refresh_token_exception.dart';
+import 'package:flutter_application_1/data/services/auth_service.dart';
+//data
 import 'package:flutter_application_1/data/models/login_dto.dart';
 import 'package:flutter_application_1/data/models/login_response_dto.dart';
 import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
-import 'package:http/http.dart' as http;
-import 'package:flutter_application_1/data/services/auth_service.dart';
-import 'package:flutter_application_1/core/config/api_config.dart';
 
 class ApiHandler {
   final String baseUri = ApiConfig.baseUri;
   final AuthService _auth;
-  ApiHandler(this._auth);
+  final http.Client _client;
+
+  ApiHandler(this._auth, {http.Client? client})
+    : _client = client ?? http.Client();
+  Future<LoginResponseDto>? _refreshFuture;
+
+  Future<LoginResponseDto> _performRefresh() async {
+    final refreshToken = await _auth.getRefreshToken();
+
+    if (refreshToken == null || refreshToken.isEmpty) {
+      throw InvalidRefreshTokenException(
+        message: 'Refresh token non disponibile',
+      );
+    }
+    final uri = Uri.parse('$baseUri/auth/refresh');
+
+    final response = await _client.post(
+      uri,
+      headers: {'Content-Type': 'application/json; charset=UTF-8'},
+      body: jsonEncode({'refreshToken': refreshToken}),
+    );
+
+    if (response.statusCode >= 200 && response.statusCode <= 299) {
+      final jsonData = jsonDecode(response.body);
+      final loginResponse = LoginResponseDto.fromJson(jsonData);
+
+      await _auth.saveTokens(
+        accessToken: loginResponse.accessToken,
+        refreshToken: loginResponse.refreshToken,
+      );
+      return loginResponse;
+    }
+
+    if (response.statusCode == 401) {
+      throw InvalidRefreshTokenException(
+        message: 'Refresh fallito: ${response.body}',
+      );
+    }
+
+    throw Exception('Refresh fallito: ${response.statusCode}');
+  }
 
   Future<List<OutputUtenzaDto>> getUserData() async {
     List<OutputUtenzaDto> data = [];
@@ -36,7 +78,7 @@ class ApiHandler {
   Future<LoginResponseDto> login(LoginDto creds) async {
     final uri = Uri.parse('$baseUri/auth/login');
 
-    final response = await http.post(
+    final response = await _client.post(
       uri,
       headers: {'Content-type': 'application/json; charset=UTF-8'},
       body: json.encode(creds.toJson()),
@@ -58,32 +100,20 @@ class ApiHandler {
     throw Exception("Login fallito: ${response.statusCode}");
   }
 
-  Future<LoginResponseDto> refreshTokens(String refreshToken) async {
-    final uri = Uri.parse("$baseUri/auth/refresh");
-
-    final response = await http.post(
-      uri,
-      headers: {'Content-Type': 'application/json; charset=UTF-8'},
-      body: jsonEncode({'refreshToken': refreshToken}),
-    );
-    if (response.statusCode >= 200 && response.statusCode <= 299) {
-      final jsonData = jsonDecode(response.body);
-      final loginResponse = LoginResponseDto.fromJson(jsonData);
-
-      await _auth.saveTokens(
-        accessToken: loginResponse.accessToken,
-        refreshToken: loginResponse.refreshToken,
-      );
-
-      return loginResponse;
+  Future<LoginResponseDto> refreshTokens() async {
+    if (_refreshFuture != null) {
+      return await _refreshFuture!;
     }
+    final future = _performRefresh();
+    _refreshFuture = future;
 
-    if (response.statusCode == 401) {
-      throw InvalidRefreshTokenException(
-        message: "Refresh fallito, ${response.body} ",
-      );
+    try {
+      return await future;
+    } finally {
+      if (identical(_refreshFuture, future)) {
+        _refreshFuture = null;
+      }
     }
-    throw Exception('Refresh fallito: ${response.statusCode}');
   }
 
   Future<void> logOut() async {
@@ -125,16 +155,24 @@ class ApiHandler {
 
       switch (method.trim().toUpperCase()) {
         case 'GET':
-          return await http.get(uri, headers: headers);
+          return await _client.get(uri, headers: headers);
 
         case 'POST':
-          return await http.post(uri, headers: headers, body: jsonEncode(body));
+          return await _client.post(
+            uri,
+            headers: headers,
+            body: jsonEncode(body),
+          );
 
         case 'PUT':
-          return await http.put(uri, headers: headers, body: jsonEncode(body));
+          return await _client.put(
+            uri,
+            headers: headers,
+            body: jsonEncode(body),
+          );
 
         case 'DELETE':
-          return await http.delete(uri, headers: headers);
+          return await _client.delete(uri, headers: headers);
 
         default:
           throw UnsupportedError('Metodo HTTP non supportato: $method');
@@ -151,25 +189,31 @@ class ApiHandler {
         throw Exception('Utente non autenticato');
       }
       //esegue il rinnovo e lo cafudda in ram
-      final refreshResponse = await refreshTokens(refreshToken);
+      final refreshResponse = await refreshTokens();
 
       accessToken = refreshResponse.accessToken;
     }
+    final tokenUsed = accessToken;
     //ora che ha l'access (o già l'aveva in ram) cafudda una chiamata
-    var response = await sendRequest(accessToken);
+    var response = await sendRequest(tokenUsed);
 
     if (response.statusCode == 401) {
-      //se il token che era in ram fallisce
-      //si cerca il refresh
-      final refreshToken = await _auth.getRefreshToken();
+      // final refreshToken = await _auth.getRefreshToken();
+      // if (refreshToken == null || refreshToken.isEmpty) {
+      //   throw Exception('Refresh token non disponibile');
+      // }
+      // final refreshResponse = await refreshTokens(refreshToken);
 
-      if (refreshToken == null || refreshToken.isEmpty) {
-        throw Exception('Refresh token non disponibile');
+      final currentToken = _auth.accessToken;
+      if (currentToken != null &&
+          currentToken.isNotEmpty &&
+          currentToken != tokenUsed) {
+        accessToken = currentToken;
+      } else {
+        final refreshResponse = await refreshTokens();
+        accessToken = refreshResponse.accessToken;
       }
-      //e cafudda la chiamata di rinnovo
-      final refreshResponse = await refreshTokens(refreshToken);
-      //secondo tentativo con nuovo access token
-      response = await sendRequest(refreshResponse.accessToken);
+      response = await sendRequest(accessToken);
     }
 
     return response;
