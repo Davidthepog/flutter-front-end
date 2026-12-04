@@ -3,8 +3,9 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
-//core
+//core-services
 import 'package:flutter_application_1/core/config/api_config.dart';
+import "package:flutter_application_1/core/constants/database_enums.dart";
 import 'package:flutter_application_1/core/state/user_state.dart';
 import 'package:flutter_application_1/data/services/api_handler.dart';
 //data
@@ -40,7 +41,9 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
     super.initState();
     user = context.read<UserState>().currentUser;
     _handler = context.read<ApiHandler>();
-    caricaManutentori();
+    if (user != null) {
+      caricaManutentori();
+    }
   }
 
   Future<void> caricaManutentori() async {
@@ -162,7 +165,7 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
                     // Text('ID azione: ${widget.azione.id}'),
 
                     // const SizedBox(height: 12),
-                    Text('Stato ID: ${widget.azione.idStato}'),
+                    Text('Stato: ${Stato.fromId(widget.azione.idStato).stato}'),
 
                     const SizedBox(height: 12),
 
