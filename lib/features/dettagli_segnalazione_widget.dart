@@ -12,7 +12,7 @@ import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dar
 import 'package:flutter_application_1/data/services/api_handler.dart';
 
 import 'package:flutter_application_1/features/widgets/logout_button.dart';
-import 'package:flutter_application_1/features/widgets/dettagli_azione_widget.dart';
+import 'package:flutter_application_1/features/dettagli_azione_widget.dart';
 
 class DettagliSegnalazioneWidget extends StatefulWidget {
   final SegnalazioneOperatoreDto segnalazione;

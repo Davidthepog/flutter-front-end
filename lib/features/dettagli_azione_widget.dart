@@ -47,7 +47,9 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
   }
 
   Future<void> caricaManutentori() async {
-    final userId = context.read<UserState>().currentUser!.id;
+    // final userId = context.read<UserState>().currentUser!.id;
+    // trovare il modo semanticamente corretto di identificare una chiamata api
+    // per ottenere i manutentori collegati all'azione
     final endpoint = "utenze?idAz=${widget.azione.id}";
     final response = await _handler.authorizedRequest(
       method: "GET",
@@ -165,7 +167,17 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
                     // Text('ID azione: ${widget.azione.id}'),
 
                     // const SizedBox(height: 12),
-                    Text('Stato: ${Stato.fromId(widget.azione.idStato).stato}'),
+                    Chip(
+                      backgroundColor: switch (widget.azione.idStato) {
+                        1 => Colors.yellow,
+                        2 || 4 => Colors.lightBlue,
+                        5 => Colors.green,
+                        _ => Colors.red,
+                      },
+                      label: Text(
+                        'Stato: ${Stato.fromId(widget.azione.idStato).stato}',
+                      ),
+                    ),
 
                     const SizedBox(height: 12),
 

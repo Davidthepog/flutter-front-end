@@ -1,13 +1,19 @@
 import 'dart:convert';
 
-import 'package:flutter_application_1/core/state/user_state.dart';
-import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
-import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
-import 'package:flutter_application_1/data/services/api_handler.dart';
-import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
-import 'package:flutter_application_1/features/widgets/logout_button.dart';
+import 'package:flutter_application_1/features/widgets/crea_segnalazione_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
+
+//core-services
+import 'package:flutter_application_1/core/state/user_state.dart';
+import 'package:flutter_application_1/data/services/api_handler.dart';
+// import 'package:flutter_application_1/core/constants/database_enums.dart';
+//data
+import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
+import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
+//widgets
+import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
+import 'package:flutter_application_1/features/widgets/logout_button.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -86,11 +92,38 @@ class _DashboardPageState extends State<DashboardPage> {
           ? Text("Nessuna segnalazione da leggere, crea nuova?")
           : Column(
               children: [
-                const Padding(
-                  padding: EdgeInsets.all(16),
-                  child: Text(
-                    'Segnalazioni:',
-                    style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+                // const Padding(
+                //   padding: EdgeInsets.all(16),
+                //   child: Row(
+                //     children: [
+                //       CreaSegnalazioneButton(),
+                //       Text(
+                //         'Segnalazioni:',
+                //         style: TextStyle(
+                //           fontSize: 20,
+                //           fontWeight: FontWeight.bold,
+                //         ),
+                //       ),
+                //     ],
+                //   ),
+                // ),
+                SizedBox(
+                  width: double.infinity,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      const Align(
+                        alignment: Alignment.centerLeft,
+                        child: CreaSegnalazioneButton(),
+                      ),
+                      const Text(
+                        'Segnalazioni:',
+                        style: TextStyle(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 Expanded(

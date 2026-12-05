@@ -56,8 +56,6 @@ class AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<AuthGate> {
-  // final AuthService _auth = AuthService();
-
   late Future<bool> _authCheck;
 
   @override
@@ -80,9 +78,23 @@ class _AuthGateState extends State<AuthGate> {
         }
         //check per errori in snapshot
         if (snapshot.hasError) {
-          return const Scaffold(
+          return Scaffold(
             body: Center(
-              child: Text('Errore durante il controllo della sessione'),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text('Server non raggiungibile'),
+                  const SizedBox(height: 16),
+                  ElevatedButton(
+                    onPressed: () {
+                      setState(() {
+                        _authCheck = context.read<UserState>().initialize();
+                      });
+                    },
+                    child: const Text('Riprova'),
+                  ),
+                ],
+              ),
             ),
           );
         }
