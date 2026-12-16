@@ -7,10 +7,10 @@ import 'package:provider/provider.dart';
 import 'package:flutter_application_1/core/constants/database_enums.dart';
 import 'package:flutter_application_1/core/state/user_state.dart';
 import 'package:flutter_application_1/data/services/api_handler.dart';
-
-//widgets
+//data
 import 'package:flutter_application_1/data/models/post_segnalazione_dto.dart';
 import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
+//widgets
 import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
 
 class NuovaSegnalazione extends StatefulWidget {

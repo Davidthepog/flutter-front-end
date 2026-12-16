@@ -64,9 +64,9 @@ class UserState extends ChangeNotifier {
     try {
       try {
         await _handler.logOut();
-      } catch (e, stackTrace) {
-        print("Chiamata di logout fallita: $e");
-        print("stack:  $stackTrace");
+      } catch (e /*, stackTrace*/) {
+        // print("Chiamata di logout fallita: $e");
+        // print("stack:  $stackTrace");
       }
     } finally {
       try {

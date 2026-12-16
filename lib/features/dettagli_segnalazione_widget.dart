@@ -61,9 +61,9 @@ class _DettagliSegnalazioniWidgetState
             .map((json) => AzioneDashDto.fromJson(json))
             .toList();
       }
-    } catch (e, stackTrace) {
-      print("errore: $e");
-      print("stacktrace:$stackTrace");
+    } catch (e /*, stackTrace*/) {
+      // print("errore: $e");
+      // print("stacktrace:$stackTrace");
     } finally {
       Future.pause(Duration(milliseconds: 500));
       setState(() {
@@ -107,9 +107,9 @@ class _DettagliSegnalazioniWidgetState
             .map((json) => AzioneDashDto.fromJson(json))
             .toList();
       }
-    } catch (e, stackTrace) {
-      print(e);
-      print(stackTrace);
+    } catch (e /*, stackTrace*/) {
+      // print(e);
+      // print(stackTrace);
     } finally {
       await Future.pause(Duration(milliseconds: 500));
       setState(() {

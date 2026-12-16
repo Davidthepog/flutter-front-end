@@ -6,16 +6,26 @@ class CreaSegnalazioneButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return IconButton(
-      tooltip: "Crea nuova segnalazione",
-      onPressed: () {
-        if (!context.mounted) return;
-        Navigator.push(
-          context,
-          MaterialPageRoute(builder: (context) => const NuovaSegnalazione()),
-        );
-      },
-      icon: const Icon(Icons.add),
+    return Padding(
+      padding: EdgeInsetsGeometry.all(16),
+      child: Container(
+        decoration: BoxDecoration(
+          color: Colors.green,
+          borderRadius: BorderRadius.circular(4),
+        ),
+        child: IconButton(
+          tooltip: "Crea nuova segnalazione",
+          onPressed: () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const NuovaSegnalazione(),
+              ),
+            );
+          },
+          icon: const Icon(Icons.add, color: Colors.white),
+        ),
+      ),
     );
   }
 }

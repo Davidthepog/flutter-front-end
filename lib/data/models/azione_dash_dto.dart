@@ -4,8 +4,9 @@ class AzioneDashDto {
   final int idStato;
 
   final String nomeAzione;
+  final String descrizione;
   final String descrizioneSegnalazione;
-  final String? descrizione;
+  final String luogoSegnalazione;
 
   final DateTime dataAzione;
   final DateTime? dataModifica;
@@ -16,8 +17,9 @@ class AzioneDashDto {
     required this.idSegnalazione,
     required this.idStato,
     required this.nomeAzione,
+    required this.descrizione,
     required this.descrizioneSegnalazione,
-    this.descrizione,
+    required this.luogoSegnalazione,
     required this.dataAzione,
     this.dataModifica,
     this.dataChiusura,
@@ -29,10 +31,11 @@ class AzioneDashDto {
       idSegnalazione: json['idSegnalazione'],
       idStato: json['idStato'],
       nomeAzione: json['nomeAzione'],
+      descrizione: json['descrizione'],
       descrizioneSegnalazione: json['descrizioneSegnalazione'],
+      luogoSegnalazione: json['luogoSegnalazione'],
       dataAzione: DateTime.parse(json['dataAzione']),
 
-      descrizione: json['descrizione'],
       dataModifica: json['dataModifica'] != null
           ? DateTime.parse(json['dataModifica'])
           : null,
@@ -48,10 +51,11 @@ class AzioneDashDto {
       'idStato': idStato,
       'idSegnalazione': idSegnalazione,
       'nomeAzione': nomeAzione,
+      'descrizione': descrizione,
       'descrizioneSegnalazione': descrizioneSegnalazione,
+      'luogoSegnalazione': luogoSegnalazione,
       'dataAzione': dataAzione.toIso8601String().split('T').first,
 
-      'descrizione': descrizione,
       'dataModifica': dataModifica?.toIso8601String().split('T').first,
       'dataChiusura': dataChiusura?.toIso8601String().split('T').first,
     };

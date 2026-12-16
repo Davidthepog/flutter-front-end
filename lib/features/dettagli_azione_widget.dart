@@ -181,9 +181,7 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
 
                     const SizedBox(height: 12),
 
-                    Text(
-                      'Descrizione: ${widget.azione.descrizione ?? "Non disponibile"}',
-                    ),
+                    Text('Descrizione: ${widget.azione.descrizione}'),
 
                     const SizedBox(height: 12),
 

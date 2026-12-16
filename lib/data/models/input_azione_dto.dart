@@ -4,7 +4,6 @@ class InputAzioneDto {
   final int idStato;
   final String nomeAzione;
   final String descrizione;
-  final DateTime dataAzione;
   final DateTime? dataModifica;
   final DateTime? dataChiusura;
 
@@ -14,7 +13,6 @@ class InputAzioneDto {
     required this.idStato,
     required this.nomeAzione,
     required this.descrizione,
-    required this.dataAzione,
     this.dataModifica,
     this.dataChiusura,
   });
@@ -26,7 +24,6 @@ class InputAzioneDto {
       idStato: json['idStato'],
       nomeAzione: json['nomeAzione'],
       descrizione: json['descrizione'],
-      dataAzione: DateTime.parse(json['dataAzione']),
       dataModifica: DateTime.parse(json['dataModifica']),
       dataChiusura: DateTime.parse(json['dataChiusura']),
     );
@@ -39,7 +36,6 @@ class InputAzioneDto {
       'idStato': idStato,
       'nomeAzione': nomeAzione,
       'descrizione': descrizione,
-      'dataAzione': dataAzione.toIso8601String().split('T').first,
       'dataModifica': dataModifica?.toIso8601String().split('T').first,
       'dataChiusura': dataChiusura?.toIso8601String().split('T').first,
     };
