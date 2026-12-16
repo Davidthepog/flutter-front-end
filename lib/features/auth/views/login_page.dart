@@ -1,10 +1,11 @@
-import 'package:flutter_application_1/core/state/user_state.dart';
 import 'package:material_ui/material_ui.dart';
-
-import 'package:flutter_application_1/data/models/login_dto.dart';
-
-import 'package:flutter_application_1/features/dashboard.dart';
 import 'package:provider/provider.dart';
+//core
+import 'package:flutter_application_1/core/state/user_state.dart';
+//data
+import 'package:flutter_application_1/data/models/login_dto.dart';
+//widgets
+import 'package:flutter_application_1/features/dashboard.dart';
 
 class LoginPage extends StatefulWidget {
   const LoginPage({super.key});
@@ -15,6 +16,7 @@ class LoginPage extends StatefulWidget {
 
 class _LoginPageState extends State<LoginPage> {
   final _formKey = GlobalKey<FormState>();
+  bool _isSubmitting = false;
 
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
@@ -47,6 +49,12 @@ class _LoginPageState extends State<LoginPage> {
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Errore durante il login: $e')));
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
     }
   }
 
@@ -109,8 +117,8 @@ class _LoginPageState extends State<LoginPage> {
               const SizedBox(height: 20),
 
               ElevatedButton(
-                onPressed: isLoading ? null : _login,
-                child: isLoading
+                onPressed: (isLoading || _isSubmitting) ? null : _login,
+                child: (isLoading || _isSubmitting)
                     ? const CircularProgressIndicator()
                     : const Text('Accedi'),
               ),

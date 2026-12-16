@@ -1,6 +1,8 @@
 import 'dart:convert';
 
+//librerie esterne
 import 'package:http/http.dart' as http;
+import 'package:uuid/uuid.dart';
 //core
 import 'package:flutter_application_1/core/config/api_config.dart';
 import 'package:flutter_application_1/core/exceptions/invalid_refresh_token_exception.dart';
@@ -17,7 +19,11 @@ class ApiHandler {
 
   ApiHandler(this._auth, {http.Client? client})
     : _client = client ?? http.Client();
+
   Future<LoginResponseDto>? _refreshFuture;
+
+  static const Uuid _uuid = Uuid();
+  String _generateIdempotencyKey() => _uuid.v4();
 
   Future<LoginResponseDto> _performRefresh() async {
     final refreshToken = await _auth.getRefreshToken();
@@ -80,7 +86,10 @@ class ApiHandler {
 
     final response = await _client.post(
       uri,
-      headers: {'Content-type': 'application/json; charset=UTF-8'},
+      headers: {
+        'Content-type': 'application/json; charset=UTF-8',
+        'Idempotency-Key': _generateIdempotencyKey(),
+      },
       body: json.encode(creds.toJson()),
     );
 
@@ -144,13 +153,16 @@ class ApiHandler {
     required String method,
     required String endpoint,
     Map<String, dynamic>? body,
+    bool useIdempotencyKey = false,
+    String? idempotencyKey,
   }) async {
     Future<http.Response> sendRequest(String token) async {
       final uri = Uri.parse('$baseUri/$endpoint');
-
+      String? key = idempotencyKey;
       final headers = {
         'Content-Type': 'application/json',
         'Authorization': 'Bearer $token',
+        'Idempotency-Key': ?key,
       };
 
       switch (method.trim().toUpperCase()) {

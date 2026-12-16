@@ -2,7 +2,7 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
+import 'package:uuid/uuid.dart';
 //core-services
 import 'package:flutter_application_1/core/constants/database_enums.dart';
 import 'package:flutter_application_1/core/state/user_state.dart';
@@ -27,6 +27,8 @@ class _NuovaSegnalazioneState extends State<NuovaSegnalazione> {
   final _luogoController = TextEditingController();
   final _descrizioneController = TextEditingController();
   int? idTipologia;
+  String? _idempotencyKey;
+  bool _isSubmitting = false;
 
   @override
   void initState() {
@@ -42,8 +44,10 @@ class _NuovaSegnalazioneState extends State<NuovaSegnalazione> {
   }
 
   Future<void> _postSegnalazione() async {
+    if (_isSubmitting) return;
+    _isSubmitting = true;
     if (!_formKey.currentState!.validate()) return;
-
+    _idempotencyKey ??= const Uuid().v4();
     final userId = context.read<UserState>().currentUser!.id;
     final dto = PostSegnalazioneDto(
       idUtenza: userId,
@@ -56,12 +60,15 @@ class _NuovaSegnalazioneState extends State<NuovaSegnalazione> {
         method: "POST",
         endpoint: "utenze/$userId/segnalazioni",
         body: dto.toJson(),
+        idempotencyKey: _idempotencyKey,
       );
       if (!mounted) return;
       if (postResponse.statusCode >= 200 && postResponse.statusCode <= 299) {
         final nuovaSegnalazione = SegnalazioneOperatoreDto.fromJson(
           json.decode(postResponse.body),
         );
+
+        _idempotencyKey = null;
 
         Navigator.of(context).pop();
         Navigator.push(
@@ -71,13 +78,21 @@ class _NuovaSegnalazioneState extends State<NuovaSegnalazione> {
                 DettagliSegnalazioneWidget(segnalazione: nuovaSegnalazione),
           ),
         );
+      } else {
+        throw Exception('Errore HTTP: ${postResponse.statusCode}');
       }
     } catch (e) {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Errore durante l\'invio: $e')));
-    } finally {}
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isSubmitting = false;
+        });
+      }
+    }
   }
 
   @override
@@ -143,7 +158,7 @@ class _NuovaSegnalazioneState extends State<NuovaSegnalazione> {
               ),
 
               ElevatedButton(
-                onPressed: _postSegnalazione,
+                onPressed: _isSubmitting ? null : _postSegnalazione,
                 child: Text("Invia"),
               ),
             ],
