@@ -15,6 +15,7 @@ import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
 //widgets
 import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
 import 'package:flutter_application_1/features/widgets/logout_button.dart';
+import 'package:flutter_application_1/features/widgets/scroll_to_top_button.dart';
 
 class DettagliAzioneWidget extends StatefulWidget {
   final SegnalazioneOperatoreDto segnalazione;
@@ -31,6 +32,7 @@ class DettagliAzioneWidget extends StatefulWidget {
 
 class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
   late final ApiHandler _handler;
+  final ScrollController _scrollController = ScrollController();
   final String baseUri = ApiConfig.baseUri;
   late bool isLoading = false;
   OutputUtenzaDto? user;
@@ -44,6 +46,12 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
     if (user != null) {
       caricaManutentori();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> caricaManutentori() async {
@@ -78,7 +86,11 @@ class _DettagliAzioneWidgetState extends State<DettagliAzioneWidget> {
         actions: [LogoutButton()],
       ),
       // bottomNavigationBar: ,
+      floatingActionButton: ScrollToTopButton(
+        scrollController: _scrollController,
+      ),
       body: SingleChildScrollView(
+        controller: _scrollController,
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,

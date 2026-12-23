@@ -1,6 +1,5 @@
 import 'dart:convert';
 
-import 'package:flutter_application_1/features/widgets/crea_segnalazione_button.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +13,8 @@ import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dar
 //widgets
 import 'package:flutter_application_1/features/dettagli_segnalazione_widget.dart';
 import 'package:flutter_application_1/features/widgets/logout_button.dart';
+import 'package:flutter_application_1/features/widgets/crea_segnalazione_button.dart';
+import 'package:flutter_application_1/features/widgets/scroll_to_top_button.dart';
 
 class DashboardPage extends StatefulWidget {
   const DashboardPage({super.key});
@@ -23,6 +24,7 @@ class DashboardPage extends StatefulWidget {
 
 class _DashboardPageState extends State<DashboardPage> {
   late final ApiHandler _apiHandler;
+  final ScrollController _scrollController = ScrollController();
   late List<SegnalazioneOperatoreDto> segnalazioni = [];
   late bool isLoading = false;
   OutputUtenzaDto? user;
@@ -35,6 +37,12 @@ class _DashboardPageState extends State<DashboardPage> {
     if (user != null) {
       caricaDashboard();
     }
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   void caricaDashboard() async {
@@ -86,6 +94,9 @@ class _DashboardPageState extends State<DashboardPage> {
         padding: EdgeInsets.all(10),
         child: Text('Ricarica'),
       ),
+      floatingActionButton: ScrollToTopButton(
+        scrollController: _scrollController,
+      ),
       body: isLoading
           ? Center(child: CircularProgressIndicator())
           : segnalazioni.isEmpty
@@ -128,6 +139,7 @@ class _DashboardPageState extends State<DashboardPage> {
                 ),
                 Expanded(
                   child: ListView.builder(
+                    controller: _scrollController,
                     itemCount: segnalazioni.length,
                     itemBuilder: (context, index) {
                       final segnalazione = segnalazioni[index];

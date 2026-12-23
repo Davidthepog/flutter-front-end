@@ -2,17 +2,19 @@ import 'dart:convert';
 
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
-
+//core
 import 'package:flutter_application_1/core/config/api_config.dart';
 import 'package:flutter_application_1/core/state/user_state.dart';
-
+//data
 import 'package:flutter_application_1/data/models/azione_dash_dto.dart';
 import 'package:flutter_application_1/data/models/output_utenza_dto.dart';
 import 'package:flutter_application_1/data/models/segnalazioni_operatore_dto.dart';
 import 'package:flutter_application_1/data/services/api_handler.dart';
-
+//widgets
 import 'package:flutter_application_1/features/widgets/logout_button.dart';
 import 'package:flutter_application_1/features/dettagli_azione_widget.dart';
+import 'package:flutter_application_1/features/nuova_azione.dart';
+import 'package:flutter_application_1/features/widgets/scroll_to_top_button.dart';
 
 class DettagliSegnalazioneWidget extends StatefulWidget {
   final SegnalazioneOperatoreDto segnalazione;
@@ -30,6 +32,7 @@ class _DettagliSegnalazioniWidgetState
   late bool isLoading = false;
   late SegnalazioneOperatoreDto segnalazione;
   late List<AzioneDashDto> azioni = [];
+  final ScrollController _scrollController = ScrollController();
   OutputUtenzaDto? user;
 
   @override
@@ -41,6 +44,12 @@ class _DettagliSegnalazioniWidgetState
       caricaAzioni();
     }
     super.initState();
+  }
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
   }
 
   Future<void> caricaAzioni() async {
@@ -118,6 +127,15 @@ class _DettagliSegnalazioniWidgetState
     }
   }
 
+  void creaNuovaAzione() {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => NuovaAzione(segnalazione: segnalazione),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -135,7 +153,11 @@ class _DettagliSegnalazioniWidgetState
         padding: EdgeInsets.all(10),
         child: Text('Ricarica'),
       ),
+      floatingActionButton: ScrollToTopButton(
+        scrollController: _scrollController,
+      ),
       body: SingleChildScrollView(
+        controller: _scrollController,
         padding: const EdgeInsets.all(16),
 
         child: Column(
@@ -189,6 +211,10 @@ class _DettagliSegnalazioniWidgetState
             //       : 'Nessuna azione attiva',
             // ),
             const Divider(height: 32),
+            ElevatedButton(
+              onPressed: creaNuovaAzione,
+              child: Text("Aggiungi nuova azione"),
+            ),
             isLoading
                 ? Center(child: CircularProgressIndicator())
                 : azioni.isEmpty
@@ -206,63 +232,59 @@ class _DettagliSegnalazioniWidgetState
 
                       const SizedBox(height: 12),
 
-                      SizedBox(
-                        height: 400,
-                        child: ListView.builder(
-                          itemCount: azioni.length,
-                          itemBuilder: (context, index) {
-                            final azione = azioni[index];
-                            return InkWell(
-                              onTap: () {
-                                Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (context) => DettagliAzioneWidget(
-                                      azione: azione,
-                                      segnalazione: widget.segnalazione,
-                                    ),
-                                  ),
-                                );
-                              },
-                              child: Card(
-                                elevation: 3,
-                                margin: const EdgeInsets.symmetric(vertical: 6),
-                                child: Padding(
-                                  padding: const EdgeInsets.all(16),
-                                  child: Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Text(
-                                        'Azione:${azione.nomeAzione}',
-                                        style: const TextStyle(
-                                          fontSize: 18,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                      Text(
-                                        "Descrizione: ${azione.descrizione}",
-                                      ),
-                                      Text(
-                                        "Data di apertura: ${azione.dataAzione.day}/${azione.dataAzione.month}/${azione.dataAzione.year}",
-                                      ),
-                                      if (azione.dataModifica != null &&
-                                          azione.dataModifica !=
-                                              azione.dataChiusura)
-                                        Text(
-                                          "Data ultima modifica: ${azione.dataModifica!.day}/${azione.dataModifica!.month}/${azione.dataModifica!.year}",
-                                        ),
-                                      if (azione.dataChiusura != null)
-                                        Text(
-                                          "Data chiusura: ${azione.dataChiusura!.day}/${azione.dataChiusura!.month}/${azione.dataChiusura!.year}",
-                                        ),
-                                    ],
+                      ListView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        itemCount: azioni.length,
+                        itemBuilder: (context, index) {
+                          final azione = azioni[index];
+                          return InkWell(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => DettagliAzioneWidget(
+                                    azione: azione,
+                                    segnalazione: widget.segnalazione,
                                   ),
                                 ),
+                              );
+                            },
+                            child: Card(
+                              elevation: 3,
+                              margin: const EdgeInsets.symmetric(vertical: 6),
+                              child: Padding(
+                                padding: const EdgeInsets.all(16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      'Azione:${azione.nomeAzione}',
+                                      style: const TextStyle(
+                                        fontSize: 18,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                    Text("Descrizione: ${azione.descrizione}"),
+                                    Text(
+                                      "Data di apertura: ${azione.dataAzione.day}/${azione.dataAzione.month}/${azione.dataAzione.year}",
+                                    ),
+                                    if (azione.dataModifica != null &&
+                                        azione.dataModifica !=
+                                            azione.dataChiusura)
+                                      Text(
+                                        "Data ultima modifica: ${azione.dataModifica!.day}/${azione.dataModifica!.month}/${azione.dataModifica!.year}",
+                                      ),
+                                    if (azione.dataChiusura != null)
+                                      Text(
+                                        "Data chiusura: ${azione.dataChiusura!.day}/${azione.dataChiusura!.month}/${azione.dataChiusura!.year}",
+                                      ),
+                                  ],
+                                ),
                               ),
-                            );
-                          },
-                        ),
+                            ),
+                          );
+                        },
                       ),
                     ],
                   ),
